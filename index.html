@@ -154,7 +154,7 @@ main{padding:12px 40px 120px}
 .gr-ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .gr-add{margin-top:8px}
 .gr-goal{display:flex;align-items:center;gap:8px;margin-top:8px}.gr-goal input{width:80px}
-@media(max-width:860px){.gr-p{display:none}.gr-w input{width:50px}.gr-sc{width:74px}}
+@media(max-width:860px){.gr-p{display:none}.gr-w input{width:58px;padding:10px 6px}.gr-sc{width:74px}}
 .tag.hot{background:color-mix(in srgb,#e06a6a 25%,var(--s1));color:var(--tx)}.todo.rev{box-shadow:inset 3px 0 0 var(--c)}
 .rc-nav{display:flex;align-items:center;gap:8px}.rc-nav b{min-width:130px;text-align:center;text-transform:capitalize;font-weight:600}
 .rc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -2255,7 +2255,15 @@ function grInit(){const G=S.grades=S.grades||{};G.scale=G.scale||100;G.sessions=
 const grParse=(v,max)=>{v=String(v||'').trim().replace(',','.');if(!v)return null;const m=v.match(/^([\d.]+)\s*\/\s*([\d.]+)$/);
   if(m){const a=+m[1],b=+m[2];return b>0?{score:a,max:b}:null;}const n=parseFloat(v);return isNaN(n)?null:{score:n,max:max};};
 const grPct=e=>e.score===''||e.score==null||!(e.max>0)?null:e.score/e.max*100;
-function grEffW(sub,e){const w=num(e.w);if(sub.mode!=='cats')return w;const c=(sub.cats||[]).find(x=>x.id===e.cat);return c?num(c.w)*w/100:0;}
+/* Poids d'une évaluation dans son groupe (catégorie, ou toute la matière en liste simple).
+   Sans pourcentage (vide ou 0) : les évaluations se partagent à parts égales ce qui reste jusqu'à 100 %. */
+const grSet=(sub,e)=>sub.mode==='cats'?(sub.evals||[]).filter(x=>x.cat===e.cat):(sub.evals||[]);
+const grHasW=e=>num(e.w)>0;
+function grGroup(list){const E=list.filter(grHasW).reduce((a,x)=>a+num(x.w),0),n=list.filter(x=>!grHasW(x)).length;return {E,n,share:n?Math.max(0,100-E)/n:0,total:E+(n?Math.max(0,100-E):0)};}
+function grLocalW(sub,e){return grHasW(e)?num(e.w):grGroup(grSet(sub,e)).share;}
+function grEffW(sub,e){const w=grLocalW(sub,e);if(sub.mode!=='cats')return w;const c=(sub.cats||[]).find(x=>x.id===e.cat);return c?num(c.w)*w/100:0;}
+const grWarn=list=>{const g=grGroup(list);return list.length&&(g.E>100.01||(!g.n&&Math.abs(g.E-100)>0.01))?g.E:null;};
+const fmtW=w=>(Math.round(w*10)/10).toString().replace('.',',');
 function grStats(sub){let W=0,Wg=0,P=0;for(const e of sub.evals||[]){const w=grEffW(sub,e);W+=w;const p=grPct(e);if(p!=null){Wg+=w;P+=w*p;}}
   const avg=Wg>0?P/Wg:null,R=W-Wg,goal=num(sub.goal);
   let need=null;if(goal>0&&R>0.0001)need=(goal*W-P)/R;
@@ -2305,14 +2313,13 @@ function viewGrades(box,id){
       <div class="gr-rows">${sub.cats.map(c=>`<div class="gr-row" data-c="${c.id}"><input class="gr-n" value="${esc(c.name)}" placeholder="Nom"><label class="gr-w"><input value="${esc(c.w)}" inputmode="decimal"><span>%</span></label><button class="iconbtn" data-x>${ic('x')}</button></div>`).join('')}</div>
       <button class="btn" id="gCa" style="margin-top:8px">${ic('plus')}Catégorie</button>`:'';
     $('#gC',box).style.display=cats?'':'none';
-    const sumIn=c=>sub.evals.filter(e=>e.cat===c).reduce((a,e)=>a+num(e.w),0);
-    const sumAll=sub.evals.reduce((a,e)=>a+num(e.w),0);
+    const warnIn=c=>grWarn(sub.evals.filter(e=>e.cat===c)),warnAll=grWarn(sub.evals);
     const evRow=e=>{const p=grPct(e);return `<div class="gr-row gev" data-e="${e.id}"><input class="gr-n" value="${esc(e.name)}" placeholder="ex. Examen 1">
-      <label class="gr-w"><input data-w value="${esc(e.w)}" inputmode="decimal"><span>%</span></label>
+      <label class="gr-w"><input data-w value="${grHasW(e)?esc(e.w):''}" placeholder="${fmtW(grLocalW(sub,e))}" inputmode="decimal"><span>%</span></label>
       <input class="gr-sc" data-sc value="${e.score===''||e.score==null?'':esc(e.score+(e.max!==defMax?'/'+e.max:''))}" placeholder="note" inputmode="decimal">
       <span class="gr-p" style="color:${grColor(p)}">${p==null?'':fmtG(p)}</span><button class="iconbtn" data-x>${ic('x')}</button></div>`;};
-    $('#gE',box).innerHTML=`<div class="cardhead"><div><h2>Évaluations</h2><div class="sub">Poids ${cats?'dans sa catégorie':'dans la note finale'} · note sur ${defMax} ou « 34/40 »${!cats&&sub.evals.length&&Math.round(sumAll)!==100?` · <span style="color:var(--danger)">total ${Math.round(sumAll)} % au lieu de 100 %</span>`:''}</div></div></div>
-      ${cats?sub.cats.map(c=>`<div class="gr-cat"><div class="gr-ch"><b>${esc(c.name||'Sans nom')}</b><span class="sub">${esc(c.w)} % de la note${sub.evals.some(e=>e.cat===c.id)&&Math.round(sumIn(c.id))!==100?` · <span style="color:var(--danger)">total ${Math.round(sumIn(c.id))} % au lieu de 100 %</span>`:''}</span></div>
+    $('#gE',box).innerHTML=`<div class="cardhead"><div><h2>Évaluations</h2><div class="sub">Poids ${cats?'dans sa catégorie':'dans la note finale'} · laissé vide, le reste est partagé à parts égales · note sur ${defMax} ou « 34/40 »${!cats&&warnAll!=null?` · <span style="color:var(--danger)">total ${fmtW(warnAll)} % au lieu de 100 %</span>`:''}</div></div></div>
+      ${cats?sub.cats.map(c=>`<div class="gr-cat"><div class="gr-ch"><b>${esc(c.name||'Sans nom')}</b><span class="sub">${esc(c.w)} % de la note${warnIn(c.id)!=null?` · <span style="color:var(--danger)">total ${fmtW(warnIn(c.id))} % au lieu de 100 %</span>`:''}</span></div>
         <div class="gr-rows">${sub.evals.filter(e=>e.cat===c.id).map(evRow).join('')}</div><button class="btn gr-add" data-ac="${c.id}">${ic('plus')}Évaluation</button></div>`).join('')
         :`<div class="gr-rows">${sub.evals.map(evRow).join('')}</div><button class="btn gr-add" data-ac="">${ic('plus')}Évaluation</button>`}`;
     // catégories
@@ -2323,7 +2330,7 @@ function viewGrades(box,id){
     // évaluations
     $$('#gE .gr-row',box).forEach(r=>{const e=sub.evals.find(x=>x.id===r.dataset.e);
       $('.gr-n',r).onchange=ev=>{e.name=ev.target.value.trim();save();};
-      $('[data-w]',r).onchange=ev=>{e.w=num(ev.target.value);save();draw();};
+      $('[data-w]',r).onchange=ev=>{const v=ev.target.value.trim();e.w=v===''?'':num(v);save();draw();};
       $('[data-sc]',r).onchange=ev=>{const g=grParse(ev.target.value,defMax);if(g){e.score=g.score;e.max=g.max;}else{e.score='';e.max=defMax;}save();draw();};
       $('[data-x]',r).onclick=()=>{sub.evals=sub.evals.filter(x=>x!==e);save();draw();};});
     $$('[data-ac]',box).forEach(b=>b.onclick=()=>{sub.evals.push({id:uid(),cat:b.dataset.ac||null,name:'',w:'',score:'',max:defMax});save();draw();
