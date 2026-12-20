@@ -75,8 +75,10 @@ main{padding:12px 40px 120px}
 .bubble{background:var(--s1);border-radius:999px;padding:10px 22px;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bubble .small{color:var(--tx2);font-size:14px;font-weight:500}
 .bubble.click{cursor:pointer}
-.quote{width:100%;max-width:900px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:12px 8px;color:var(--tx2);font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px}
+.quote{width:100%;max-width:900px;border-top:2px solid color-mix(in srgb,var(--acc) 55%,transparent);border-bottom:2px solid color-mix(in srgb,var(--acc) 55%,transparent);padding:16px 8px;color:var(--tx);font-size:19px;font-weight:600;letter-spacing:-.005em;line-height:1.4;display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;text-align:center;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 9%,transparent),transparent)}
 .quote span{transition:opacity .6s}
+.quote span::before,.quote span::after{color:var(--acc);font-weight:700;font-size:1.25em;line-height:0;vertical-align:-.12em}
+.quote span::before{content:'« '}.quote span::after{content:' »'}
 .quote .iconbtn{width:30px;height:30px;opacity:.6;flex:none}
 .quote .iconbtn svg{width:16px;height:16px}
 .homegrid{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
@@ -521,7 +523,7 @@ a.fcard{text-decoration:none;color:inherit}
   .bubbles{gap:6px;flex-wrap:nowrap}
   .bubble{font-size:15px;padding:8px 12px;gap:6px}
   .bubble .small{font-size:12px}
-  .quote{font-size:15px}
+  .quote{font-size:16px}
   #top .in{grid-template-columns:1fr auto}
   .homegrid{grid-template-columns:1fr}
   .cal{--gut:34px;--hp:40px}
